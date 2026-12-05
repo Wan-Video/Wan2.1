@@ -35,3 +35,6 @@ Wan2.1-T2V-1.3B/
 Wan2.1-I2V-14B-480P/
 Wan2.1-I2V-14B-720P/
 poetry.lock
+# seedance: benchmark result sets and brand marks are source, not artifacts
+!seedance/bench/results/*.json
+!seedance/bench/logos/*.svg

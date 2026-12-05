@@ -1,0 +1,94 @@
+{
+  "title": "Capability coverage",
+  "subtitle": "what each stack can DO — not how good the video looks (see the quality table in the README)",
+  "unit": "",
+  "y_max": 100,
+  "higher_is_better": true,
+  "footnote": "15 axes, equally weighted: open weights · local/on-prem · T2V · I2V · FLF2V · subject reference · structural control · camera control · multi-shot · native synced audio · physics-targeted conditioning · built-in QA · seed reproducibility · custom identity training · zero marginal cost. A high bar here does not mean better output.",
+  "entries": [
+    {
+      "name": "Seedance-staged + Wan VACE",
+      "value": 93,
+      "logo": "seedance",
+      "source": "measured",
+      "highlight": true,
+      "note": "14/15 axes; missing native synchronised audio"
+    },
+    {
+      "name": "Wan 2.1 VACE (bare)",
+      "value": 67,
+      "logo": "wan",
+      "source": "published",
+      "citation": "Wan2.1 README + VACE report arXiv:2503.07598",
+      "note": "10/15; no prompt stage, no physics conditioning, no built-in QA"
+    },
+    {
+      "name": "Wan 2.2 / 2.6",
+      "value": 73,
+      "logo": "wan",
+      "source": "published",
+      "citation": "Wan release notes (2.2 MoE, 2.6 multi-shot)",
+      "note": "11/15; adds multi-shot and, from 2.5, basic synced audio",
+      "color": "#12B886",
+      "highlight": true
+    },
+    {
+      "name": "HunyuanVideo",
+      "value": 53,
+      "logo": "hunyuan",
+      "source": "published",
+      "citation": "HunyuanVideo repo/model card",
+      "note": "8/15"
+    },
+    {
+      "name": "CogVideoX-5B",
+      "value": 47,
+      "logo": "cogvideo",
+      "source": "published",
+      "citation": "CogVideoX repo/model card",
+      "note": "7/15"
+    },
+    {
+      "name": "Seedance 2.0 (API)",
+      "value": 47,
+      "logo": "seedance",
+      "source": "vendor-reported",
+      "citation": "Seedance 2.0 API docs (fal / Replicate / Volcano Engine)",
+      "note": "7/15; the only one with native multi-track binaural audio, but closed and unmodifiable",
+      "color": "#0E7C66",
+      "highlight": true
+    },
+    {
+      "name": "Sora 2",
+      "value": 40,
+      "logo": "sora",
+      "source": "vendor-reported",
+      "citation": "OpenAI Sora product documentation",
+      "note": "6/15"
+    },
+    {
+      "name": "Veo 3.1",
+      "value": 40,
+      "logo": "veo",
+      "source": "vendor-reported",
+      "citation": "Google Veo product documentation",
+      "note": "6/15"
+    },
+    {
+      "name": "Kling 3.0",
+      "value": 40,
+      "logo": "kling",
+      "source": "vendor-reported",
+      "citation": "Kling product documentation",
+      "note": "6/15"
+    },
+    {
+      "name": "Runway Gen-4",
+      "value": 33,
+      "logo": "runway",
+      "source": "vendor-reported",
+      "citation": "Runway product documentation",
+      "note": "5/15"
+    }
+  ]
+}
