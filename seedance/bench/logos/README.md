@@ -24,9 +24,17 @@ Keys used by the shipped result files:
 | `opensora` | Open-Sora |
 | `videopoet` | VideoPoet |
 
-Nothing is shipped here on purpose: these are third-party trademarks, and
-redistributing them inside an unrelated package is not ours to do. Add the ones
-you have the right to use, then re-run:
+The marks in this directory were fetched by:
+
+```bash
+python -m seedance.bench.fetch_logos        # all of them
+python -m seedance.bench.fetch_logos --list # see the manifest and sources
+```
+
+They come from lobe-icons (MIT) and Simple Icons (CC0-1.0); **each mark remains
+the trademark of its owner** — see [NOTICE.md](NOTICE.md) for the per-file
+attribution. Deleting any file is safe: that key falls back to a built-in
+monogram. To add or replace one by hand, drop in `<key>.svg` and re-run:
 
 ```bash
 python -m seedance.bench.make_charts

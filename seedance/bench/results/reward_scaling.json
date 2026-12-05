@@ -1,0 +1,78 @@
+[
+  {
+    "title": "RewardDance: reward-model scaling",
+    "subtitle": "Seedance-1.0 T2V alignment improvement (GSB) by reward-model size",
+    "unit": "%",
+    "y_max": 60,
+    "higher_is_better": true,
+    "footnote": "Bigger reward models keep reward variance high during RL, which is the mechanism that resists reward hacking and mode collapse. This is why the ceiling on RLHF quality is set by the reward model, not the generator.",
+    "entries": [
+      {
+        "name": "1B reward model",
+        "value": 28.0,
+        "logo": "seedance",
+        "source": "published",
+        "citation": "RewardDance, arXiv:2509.08826"
+      },
+      {
+        "name": "26B reward model",
+        "value": 49.0,
+        "logo": "seedance",
+        "source": "published",
+        "citation": "RewardDance, arXiv:2509.08826",
+        "highlight": true
+      }
+    ]
+  },
+  {
+    "title": "DanceGRPO on HunyuanVideo",
+    "subtitle": "relative improvement on the VideoAlign reward after GRPO",
+    "unit": "%",
+    "y_max": 200,
+    "higher_is_better": true,
+    "footnote": "GRPO adapted to rectified flows: group-normalised advantages, no value function, normalised summation across up to five reward models.",
+    "entries": [
+      {
+        "name": "Visual quality",
+        "value": 56,
+        "logo": "hunyuan",
+        "source": "published",
+        "citation": "DanceGRPO, arXiv:2505.07818",
+        "highlight": true
+      },
+      {
+        "name": "Motion quality",
+        "value": 181,
+        "logo": "hunyuan",
+        "source": "published",
+        "citation": "DanceGRPO, arXiv:2505.07818",
+        "highlight": true
+      }
+    ]
+  },
+  {
+    "title": "Physics-IQ",
+    "subtitle": "physical understanding — the ceiling every video model is under",
+    "unit": "%",
+    "y_max": 100,
+    "higher_is_better": true,
+    "footnote": "396 real videos, 66 scenarios, 3 perspectives. The paper's finding: physical understanding is severely limited and unrelated to visual realism. Only the VideoPoet figure is quoted here because it is the one this repo can cite; run `seedance bench` on your own generations to add measured bars.",
+    "entries": [
+      {
+        "name": "VideoPoet",
+        "value": 24.1,
+        "logo": "videopoet",
+        "source": "published",
+        "citation": "Physics-IQ, arXiv:2501.09038"
+      },
+      {
+        "name": "Real-world upper bound",
+        "value": 100,
+        "logo": "generic",
+        "source": "published",
+        "citation": "Physics-IQ, arXiv:2501.09038 (upper bound)",
+        "highlight": true
+      }
+    ]
+  }
+]

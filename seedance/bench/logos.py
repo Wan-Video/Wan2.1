@@ -36,23 +36,40 @@ class LogoStyle:
 
 # Muted tiles by default so the bars carry the colour, exactly like the
 # reference chart: the logo row reads as a quiet index, not a second palette.
+_PLATE = "#1A1C21"
+
 LOGOS: Dict[str, LogoStyle] = {
-    "seedance": LogoStyle("SD", fill="#E9E9EC", fg="#101114"),
-    "seedance-suite": LogoStyle("S", fill="#E9E9EC", fg="#101114"),
-    "wan": LogoStyle("W", fill="#16202B", fg="#7FC4FF"),
-    "sora": LogoStyle("O", fill="#151515", fg="#FFFFFF"),
-    "veo": LogoStyle("V", fill="#101725", fg="#8AB4F8"),
-    "kling": LogoStyle("K", fill="#1B1420", fg="#D7A6FF"),
-    "runway": LogoStyle("R", fill="#151515", fg="#FFFFFF"),
-    "pika": LogoStyle("P", fill="#1C1418", fg="#FF8FB1"),
-    "luma": LogoStyle("L", fill="#141A1A", fg="#7FE3D0"),
-    "hunyuan": LogoStyle("H", fill="#111A22", fg="#5FB3E4"),
-    "cogvideo": LogoStyle("C", fill="#1A1620", fg="#B79BFF"),
-    "ltx": LogoStyle("LT", fill="#141414", fg="#E0E0E0"),
-    "mochi": LogoStyle("M", fill="#1B1712", fg="#F2C879"),
-    "svd": LogoStyle("SV", fill="#12181C", fg="#9FD8E8"),
-    "opensora": LogoStyle("OS", fill="#131B17", fg="#8BE0A8"),
-    "videopoet": LogoStyle("VP", fill="#101725", fg="#8AB4F8"),
+    # our own entries invert, so the subject of the chart reads first
+    "seedance": LogoStyle("SD", fill="#F2F2F4", fg="#101114"),
+    "seedance-suite": LogoStyle("S", fill="#F2F2F4", fg="#101114"),
+    # everyone else: dark plate, white mark
+    "wan": LogoStyle("W", fill=_PLATE),
+    "alibaba": LogoStyle("A", fill=_PLATE),
+    "bytedance": LogoStyle("B", fill=_PLATE),
+    "sora": LogoStyle("O", fill=_PLATE),
+    "openai": LogoStyle("O", fill=_PLATE),
+    "veo": LogoStyle("V", fill=_PLATE),
+    "google": LogoStyle("G", fill=_PLATE),
+    "kling": LogoStyle("K", fill=_PLATE),
+    "kuaishou": LogoStyle("KS", fill=_PLATE),
+    "runway": LogoStyle("R", fill=_PLATE),
+    "pika": LogoStyle("P", fill=_PLATE),
+    "luma": LogoStyle("L", fill=_PLATE),
+    "hunyuan": LogoStyle("H", fill=_PLATE),
+    "tencent": LogoStyle("T", fill=_PLATE),
+    "cogvideo": LogoStyle("C", fill=_PLATE),
+    "zhipu": LogoStyle("Z", fill=_PLATE),
+    "ltx": LogoStyle("LT", fill=_PLATE),
+    "mochi": LogoStyle("M", fill=_PLATE),
+    "svd": LogoStyle("SV", fill=_PLATE),
+    "opensora": LogoStyle("OS", fill=_PLATE),
+    "videopoet": LogoStyle("VP", fill=_PLATE),
+    "minimax": LogoStyle("MM", fill=_PLATE),
+    "hailuo": LogoStyle("HL", fill=_PLATE),
+    "vidu": LogoStyle("VD", fill=_PLATE),
+    "meta": LogoStyle("M", fill=_PLATE),
+    "huggingface": LogoStyle("HF", fill=_PLATE),
+    "nvidia": LogoStyle("NV", fill=_PLATE),
     "generic": LogoStyle("?", fill="#17181C", fg="#8A8F98"),
 }
 
@@ -82,8 +99,26 @@ _WIDTH = re.compile(r'\bwidth\s*=\s*"([\d.]+)', re.IGNORECASE)
 _HEIGHT = re.compile(r'\bheight\s*=\s*"([\d.]+)', re.IGNORECASE)
 
 
-def _embed_file(path: str, x: float, y: float, size: float, radius: int) -> Optional[str]:
-    """Inline a user-supplied SVG, scaled to fit the tile."""
+_HAS_COLOR = re.compile(r'fill\s*=\s*"(?!none|currentColor)[^"]+"', re.IGNORECASE)
+
+
+def _embed_file(
+    path: str,
+    x: float,
+    y: float,
+    size: float,
+    radius: int,
+    tile: str = "#1A1C21",
+    glyph: str = "#FFFFFF",
+) -> Optional[str]:
+    """Inline a brand SVG, scaled and recoloured to fit the tile.
+
+    Both icon collections ship monochrome marks: lobe-icons puts
+    ``fill="currentColor"`` on the root element (which is discarded when the
+    inner content is inlined), and Simple Icons sets no fill at all, which
+    defaults to black and vanishes on a dark tile. So unless the file carries
+    real colours of its own, the glyph is forced to ``glyph``.
+    """
     try:
         with open(path, "r", encoding="utf-8") as handle:
             raw = handle.read()
@@ -109,27 +144,35 @@ def _embed_file(path: str, x: float, y: float, size: float, radius: int) -> Opti
     inner = _XML_DECL.sub("", inner)
     inner = _DOCTYPE.sub("", inner)
 
-    pad = size * 0.16
+    inner = inner.replace('fill="currentColor"', f'fill="{glyph}"')
+    wrap_open, wrap_close = "", ""
+    if not _HAS_COLOR.search(inner):
+        wrap_open, wrap_close = f'<g fill="{glyph}">', "</g>"
+
+    pad = size * 0.2
     scale = min((size - 2 * pad) / vw, (size - 2 * pad) / vh)
     dx = x + (size - vw * scale) / 2
     dy = y + (size - vh * scale) / 2
     return (
         f'<g><rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" '
-        f'rx="{radius}" fill="#1A1C21"/>'
-        f'<g transform="translate({dx:.2f},{dy:.2f}) scale({scale:.4f})">{inner}</g></g>'
+        f'rx="{radius}" fill="{tile}"/>'
+        f'<g transform="translate({dx:.2f},{dy:.2f}) scale({scale:.4f})">'
+        f'{wrap_open}{inner}{wrap_close}</g></g>'
     )
 
 
 def logo_tile_svg(key: str, x: float, y: float, size: float = 44.0) -> str:
     """Return an SVG fragment for one logo tile at ``(x, y)``."""
     key = (key or "generic").lower()
+    style = LOGOS.get(key, LOGOS["generic"])
     files = available_logo_files()
     if key in files:
-        embedded = _embed_file(files[key], x, y, size, LOGOS.get(key, LOGOS["generic"]).radius)
+        embedded = _embed_file(
+            files[key], x, y, size, style.radius, tile=style.fill, glyph=style.fg
+        )
         if embedded:
             return embedded
 
-    style = LOGOS.get(key, LOGOS["generic"])
     font_size = size * (0.44 if len(style.label) <= 1 else 0.34)
     return (
         f'<g><rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" '

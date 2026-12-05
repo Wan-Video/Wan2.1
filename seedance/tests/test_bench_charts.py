@@ -120,9 +120,37 @@ def test_sorting_reorders_bars():
 
 # ---------------------------------------------------------------------- logos
 
-def test_monogram_tile_is_drawn_for_a_known_key():
-    svg = logo_tile_svg("wan", 0, 0, 44)
+def test_monogram_tile_is_drawn_when_no_logo_file_exists(tmp_path, monkeypatch):
+    """The fallback must work whether or not real marks have been fetched."""
+    from seedance.bench import logos
+
+    monkeypatch.setattr(logos, "logo_dir", lambda: str(tmp_path / "empty"))
+    svg = logos.logo_tile_svg("wan", 0, 0, 44)
     assert "<rect" in svg and LOGOS["wan"].label in svg
+
+
+def test_real_logo_is_preferred_over_the_monogram_when_present():
+    """With marks fetched, the chart shows them; without, this is a no-op."""
+    from seedance.bench.logos import available_logo_files
+
+    files = available_logo_files()
+    if "wan" not in files:
+        pytest.skip("brand marks not fetched (python -m seedance.bench.fetch_logos)")
+    svg = logo_tile_svg("wan", 0, 0, 44)
+    assert "<path" in svg, "the fetched mark should be embedded"
+    assert f">{LOGOS['wan'].label}<" not in svg, "the monogram should be replaced"
+
+
+def test_fetched_marks_are_recoloured_for_a_dark_tile():
+    """Monochrome collections ship black/currentColor marks; they must be forced white."""
+    from seedance.bench.logos import available_logo_files
+
+    files = available_logo_files()
+    if "sora" not in files:
+        pytest.skip("brand marks not fetched")
+    svg = logo_tile_svg("sora", 0, 0, 44)
+    assert 'fill="currentColor"' not in svg, "currentColor would render black on a dark tile"
+    assert "#FFFFFF" in svg
 
 
 def test_unknown_logo_key_falls_back_without_raising():
