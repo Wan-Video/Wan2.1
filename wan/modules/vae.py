@@ -12,6 +12,8 @@ __all__ = [
 ]
 
 CACHE_T = 2
+# Cap the estimated workspace of ROCm's large Conv3d fallback.
+ROCM_CONV3D_WORKSPACE_LIMIT = 1 << 30
 
 
 class CausalConv3d(nn.Conv3d):
@@ -33,7 +35,36 @@ class CausalConv3d(nn.Conv3d):
             padding[4] -= cache_x.shape[2]
         x = F.pad(x, padding)
 
+        if (torch.version.hip is not None and x.is_cuda
+                and not torch.is_grad_enabled()
+                and self.kernel_size == (3, 3, 3)
+                and self.stride == self.dilation == (1, 1, 1)):
+            batch, channels, frames, height, width = x.shape
+            out_frames, out_height, out_width = frames - 2, height - 2, width - 2
+            if out_frames > 0 and out_height > 0 and out_width > 0:
+                # The fallback can materialize one value per input channel
+                # and kernel position for each output position.
+                bytes_per_row = (batch * channels * out_frames * out_width *
+                                 27 * x.element_size())
+                if bytes_per_row:
+                    rows = max(1, ROCM_CONV3D_WORKSPACE_LIMIT // bytes_per_row)
+                    if rows < out_height:
+                        return self._convolve_strips(x, rows, out_height)
+
         return super().forward(x)
+
+    def _convolve_strips(self, x, rows, out_height):
+        out = None
+        for start in range(0, out_height, rows):
+            end = min(start + rows, out_height)
+            # Keep the two input rows needed by the kernel across strip seams.
+            strip = super().forward(x[:, :, :, start:end + 2, :].contiguous())
+            if out is None:
+                batch, channels, frames, _, width = strip.shape
+                out = strip.new_empty(batch, channels, frames, out_height,
+                                      width)
+            out[:, :, :, start:end, :] = strip
+        return out
 
 
 class RMS_norm(nn.Module):
