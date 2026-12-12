@@ -72,7 +72,9 @@ def cache_image(tensor,
     if suffix.lower() not in [
             '.jpg', '.jpeg', '.png', '.tiff', '.gif', '.webp'
     ]:
-        suffix = '.png'
+        image_format = 'PNG'
+    else:
+        image_format = None
 
     # save to cache
     error = None
@@ -82,6 +84,7 @@ def cache_image(tensor,
             torchvision.utils.save_image(
                 tensor,
                 save_file,
+                format=image_format,
                 nrow=nrow,
                 normalize=normalize,
                 value_range=value_range)
