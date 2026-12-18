@@ -171,9 +171,12 @@ def attention(
         q = q.transpose(1, 2).to(dtype)
         k = k.transpose(1, 2).to(dtype)
         v = v.transpose(1, 2).to(dtype)
+        if q_scale is not None:
+            q = q * q_scale
 
         out = torch.nn.functional.scaled_dot_product_attention(
-            q, k, v, attn_mask=attn_mask, is_causal=causal, dropout_p=dropout_p)
+            q, k, v, attn_mask=attn_mask, is_causal=causal,
+            dropout_p=dropout_p, scale=softmax_scale)
 
         out = out.transpose(1, 2).contiguous()
         return out
