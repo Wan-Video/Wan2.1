@@ -192,6 +192,14 @@ pyinstaller --onefile --windowed --name Wan2.1-T2V --collect-all webview --colle
 
 Place `dist\Wan2.1-T2V.exe` in the repository root, next to `.venv` and `Wan2.1-T2V-1.3B`, then run it. The launcher uses Wan2.1 when the NVIDIA GPU has at least 8 GiB of VRAM. Below that, it selects AnimateDiff-Lightning with Stable Diffusion 1.5, CPU offload, 256x256 resolution, 8 frames, and 4 steps by default. Advanced settings offer only low-memory resolutions (128x128, 256x256, 320x320, 384x256, and 384x384); larger presets are omitted because they may exceed this GPU's memory or be impractically slow. The smaller model is downloaded on the first generation; its short clips and lower resolution trade quality for reduced memory use.
 
+To build a Windows setup program after building the launcher, compile `Wan2.1-T2V.iss` with Inno Setup:
+
+```powershell
+ISCC.exe Wan2.1-T2V.iss
+```
+
+The installer is written to `dist\Wan2.1-T2V-Setup.exe`. It installs the launcher and backend source files into an existing Wan2.1 application folder and requires `.venv\Scripts\python.exe` there. Python, its packages, and model checkpoints are not bundled; a Wan2.1 checkpoint is needed when using the full Wan backend. The lightweight 4 GiB GPU fallback downloads its smaller model on first generation.
+
 - Multi-GPU inference using FSDP + xDiT USP
 
   We use FSDP and [xDiT](https://github.com/xdit-project/xDiT) USP to accelerate  inference.
