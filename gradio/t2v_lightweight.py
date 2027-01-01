@@ -276,4 +276,5 @@ if __name__ == "__main__":
         server_name="127.0.0.1",
         share=False,
         server_port=7860,
+        show_error=True,
     )
