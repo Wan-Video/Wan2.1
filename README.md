@@ -190,7 +190,7 @@ pip install -e ".[windows-app]"
 pyinstaller --onefile --windowed --name Wan2.1-T2V --collect-all webview --collect-all pythonnet --collect-all clr_loader --hidden-import clr launch_t2v.pyw
 ```
 
-Place `dist\Wan2.1-T2V.exe` in the repository root, next to `.venv` and `Wan2.1-T2V-1.3B`, then run it. The launcher uses Wan2.1 when the NVIDIA GPU has at least 8 GiB of VRAM. Below that, it selects AnimateDiff-Lightning with Stable Diffusion 1.5, CPU offload, 256x256 resolution, 8 frames, and 4 steps by default. Advanced Settings provide presets from 128x128 through 1920x1080. High resolutions are included as requested, but are likely to be very slow or run out of memory on a 4 GiB GTX 980M; they are not hardware-validated. The smaller model is downloaded on the first generation; its short clips and lower resolution trade quality for reduced memory use.
+Place `dist\Wan2.1-T2V.exe` in the repository root, next to `.venv` and `Wan2.1-T2V-1.3B`, then run it. The launcher uses Wan2.1 when the NVIDIA GPU has at least 8 GiB of VRAM. Below that, it selects AnimateDiff-Lightning with Stable Diffusion 1.5, CPU offload, 128x128 resolution, 8 frames, and 4 steps by default. Advanced Settings provide presets from 128x128 through 1920x1080. Higher resolutions and frame counts are included with explicit Windows CUDA timeout warnings; the GTX 980M smoke-test preset is recommended because long-running GPU kernels can be terminated by the Windows display driver. The smaller model is downloaded on the first generation; its short clips and lower resolution trade quality for reduced memory use.
 
 To build a Windows setup program after building the launcher, compile `Wan2.1-T2V.iss` with Inno Setup:
 

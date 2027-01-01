@@ -37,26 +37,30 @@ QUALITY_PRESETS = {
     "1600x900 (900p HD+)": (1600, 900),
     "1920x1080 (1080p Full HD)": (1920, 1080),
 }
+SAFE_RESOLUTION = "128x128 (Smoke Test - GTX 980M)"
+SAFE_FRAME_COUNT = 8
 pipeline = None
 pipeline_lock = threading.Lock()
 MIN_FREE_VRAM = 2300 * 1024 * 1024
 
 
-def resolution_warning(resolution):
+def resolution_warning(resolution, frames=SAFE_FRAME_COUNT):
     width, height = QUALITY_PRESETS[resolution]
     if width * height >= 1280 * 720:
         return (
             f"**Extreme load ({width}x{height}):** 720p and larger are "
             "unlikely to run on a 4 GB GTX 980M and may exhaust system memory."
         )
-    if width * height >= 512 * 288:
+    if width * height > 128 * 128 or int(frames) > SAFE_FRAME_COUNT:
         return (
-            f"**High load ({width}x{height}):** this may be very slow or run "
-            "out of GPU memory on a 4 GB GTX 980M. Start with 256x256."
+            f"**High timeout risk ({width}x{height}, {frames} frames):** "
+            "larger settings can make the Windows NVIDIA driver terminate "
+            "CUDA work on a GTX 980M. Start with 128x128 and 8 frames; "
+            "restart the app after a CUDA launch-timeout error."
         )
     return (
-        f"{width}x{height} is a lower-memory choice, but actual performance "
-        "depends on free GPU memory and other running applications."
+        "Recommended smoke-test settings for this GTX 980M: "
+        f"{width}x{height}, {frames} frames."
     )
 
 
@@ -149,7 +153,15 @@ def generate_video(
         torch.cuda.empty_cache()
         raise gr.Error(
             "The GPU ran out of memory. Close GPU-heavy applications and "
-            "try 256x256 with 8 frames.") from error
+            "try 128x128 with 8 frames.") from error
+    except RuntimeError as error:
+        if "launch timed out" in str(error).lower():
+            raise gr.Error(
+                "Windows' NVIDIA driver timed out and reset the CUDA GPU. "
+                "Close and restart the app to reset CUDA, then use 128x128 "
+                "with 8 frames. Larger settings can trigger this on a GTX "
+                "980M.") from error
+        raise
 
     frames_out = result.frames[0]
     if (generation_width, generation_height) != (width, height):
@@ -181,8 +193,10 @@ def build_interface():
         gr.Markdown(
             "# Lightweight Text-to-Video\n"
             "This PC uses AnimateDiff-Lightning with FP16, 4 sampling steps, "
-            "and sequential CPU offload. The first generation downloads the "
-            "model files. Server access is local-only."
+            "and sequential CPU offload. For the GTX 980M, start at "
+            "128x128 and 8 frames to reduce Windows CUDA driver timeouts. "
+            "The first generation downloads the model files. "
+            "Server access is local-only."
         )
         prompt = gr.Textbox(
             label="Prompt",
@@ -197,19 +211,24 @@ def build_interface():
             with gr.Row():
                 resolution = gr.Dropdown(
                     choices=list(QUALITY_PRESETS),
-                    value="256x256 (Fast Preview)",
+                    value=SAFE_RESOLUTION,
                     label="Resolution",
                 )
                 frames = gr.Dropdown(
                     [8, 12, 16],
-                    value=8,
+                    value=SAFE_FRAME_COUNT,
                     label="Frames",
                 )
             resolution_info = gr.Markdown(
-                resolution_warning("256x256 (Fast Preview)"))
+                resolution_warning(SAFE_RESOLUTION, SAFE_FRAME_COUNT))
             resolution.change(
                 fn=resolution_warning,
-                inputs=resolution,
+                inputs=[resolution, frames],
+                outputs=resolution_info,
+            )
+            frames.change(
+                fn=resolution_warning,
+                inputs=[resolution, frames],
                 outputs=resolution_info,
             )
             with gr.Row():
