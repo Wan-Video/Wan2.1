@@ -179,6 +179,28 @@ python generate.py  --task t2v-1.3B --size 832*480 --ckpt_dir ./Wan2.1-T2V-1.3B 
 
 > 💡Note: If you are using the `T2V-1.3B` model, we recommend setting the parameter `--sample_guide_scale 6`. The `--sample_shift parameter` can be adjusted within the range of 8 to 12 based on the performance.
 
+##### Windows desktop launcher (T2V-1.3B)
+
+The optional Windows launcher opens the Gradio interface in a native desktop window. It still requires the T2V-1.3B checkpoint and a configured Python environment alongside `Wan2.1-T2V.exe`; the executable does not bundle the model or Python dependencies.
+
+Build the launcher from the repository root after installing the Windows app dependencies:
+
+```powershell
+pip install -e ".[windows-app]"
+pyinstaller --onefile --windowed --name Wan2.1-T2V --collect-all webview --collect-all pythonnet --collect-all clr_loader --hidden-import clr launch_t2v.pyw
+```
+
+Place `dist\Wan2.1-T2V.exe` in the repository root, next to `.venv` and `Wan2.1-T2V-1.3B`, then run it. The launcher uses Wan2.1 when the NVIDIA GPU has at least 8 GiB of VRAM. Below that, it selects AnimateDiff-Lightning with Stable Diffusion 1.5, CPU offload, 128x128 resolution, 8 frames, and 4 steps by default. Advanced Settings provide presets from 128x128 through 1920x1080. The selected dimensions are attempted natively; higher resolutions and frame counts can run out of memory or trigger Windows CUDA timeouts on a 4 GiB GTX 980M. Windows shared GPU memory is ordinary system RAM, cannot be manually added to CUDA VRAM, and does not remove these limits; sequential CPU offload already uses system RAM. The GTX 980M smoke-test preset is recommended. The lightweight interface includes editable positive and negative prompts and starts with an Odin/Viking example; Stable Diffusion 1.5 can truncate long text prompts and cannot guarantee specific realistic details. The smaller model is downloaded on the first generation; its short clips and lower resolution trade quality for reduced memory use.
+
+To build a Windows setup program after building the launcher, compile `Wan2.1-T2V.iss` with Inno Setup:
+
+```powershell
+ISCC.exe Wan2.1-T2V.iss
+```
+
+The installer is written to `dist\Wan2.1-T2V-Setup.exe`. It installs the launcher and backend source files into an existing Wan2.1 application folder and requires `.venv\Scripts\python.exe` there. Python, its packages, and model checkpoints are not bundled; a Wan2.1 checkpoint is needed when using the full Wan backend. The lightweight 4 GiB GPU fallback downloads its smaller model on first generation.
+
+The app links to the official Wan website and repository. It checks for app updates when the interface opens and provides a manual “Search for Updates” button. When a newer version is available, “Download and Install Update” downloads and opens its setup program for confirmation. Updates are checked through public Releases in `thesilent9650/Wan2.1`; a newer versioned release must include `Wan2.1-T2V-Setup.exe`. No app release is currently published, so update availability cannot be exercised until a setup asset is released.
 
 - Multi-GPU inference using FSDP + xDiT USP
 

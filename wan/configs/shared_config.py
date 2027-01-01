@@ -4,14 +4,17 @@ from easydict import EasyDict
 
 #------------------------ Wan shared config ------------------------#
 wan_shared_cfg = EasyDict()
+model_dtype = (torch.bfloat16
+               if not torch.cuda.is_available()
+               or torch.cuda.is_bf16_supported() else torch.float16)
 
 # t5
 wan_shared_cfg.t5_model = 'umt5_xxl'
-wan_shared_cfg.t5_dtype = torch.bfloat16
+wan_shared_cfg.t5_dtype = model_dtype
 wan_shared_cfg.text_len = 512
 
 # transformer
-wan_shared_cfg.param_dtype = torch.bfloat16
+wan_shared_cfg.param_dtype = model_dtype
 
 # inference
 wan_shared_cfg.num_train_timesteps = 1000

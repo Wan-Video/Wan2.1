@@ -475,14 +475,18 @@ class T5EncoderModel:
         self,
         text_len,
         dtype=torch.bfloat16,
-        device=torch.cuda.current_device(),
+        device=None,
         checkpoint_path=None,
         tokenizer_path=None,
         shard_fn=None,
     ):
         self.text_len = text_len
         self.dtype = dtype
-        self.device = device
+        self.device = (torch.device(
+            f"cuda:{torch.cuda.current_device()}")
+                       if device is None and torch.cuda.is_available()
+                       else torch.device("cpu") if device is None else
+                       torch.device(device))
         self.checkpoint_path = checkpoint_path
         self.tokenizer_path = tokenizer_path
 
