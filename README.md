@@ -190,7 +190,7 @@ pip install -e ".[windows-app]"
 pyinstaller --onefile --windowed --name Wan2.1-T2V --collect-all webview --collect-all pythonnet --collect-all clr_loader --hidden-import clr launch_t2v.pyw
 ```
 
-Place `dist\Wan2.1-T2V.exe` in the repository root, next to `.venv` and `Wan2.1-T2V-1.3B`, then run it. The launcher checks for at least 8 GiB of GPU memory before starting; the T2V-1.3B model requires about 8.19 GB of VRAM.
+Place `dist\Wan2.1-T2V.exe` in the repository root, next to `.venv` and `Wan2.1-T2V-1.3B`, then run it. The launcher uses Wan2.1 when the NVIDIA GPU has at least 8 GiB of VRAM. Below that, it selects AnimateDiff-Lightning with Stable Diffusion 1.5, CPU offload, 256x256 resolution, 8 frames, and 4 steps by default. The smaller model is downloaded on the first generation; its short clips and lower resolution trade quality for reduced memory use.
 
 - Multi-GPU inference using FSDP + xDiT USP
 

@@ -15,6 +15,7 @@ ROOT = (os.path.dirname(sys.executable)
         os.path.dirname(os.path.abspath(__file__)))
 PYTHON = os.path.join(ROOT, ".venv", "Scripts", "python.exe")
 APP = os.path.join(ROOT, "gradio", "t2v_1.3B_singleGPU.py")
+LIGHTWEIGHT_APP = os.path.join(ROOT, "gradio", "t2v_lightweight.py")
 CHECKPOINT = os.path.join(ROOT, "Wan2.1-T2V-1.3B")
 URL = "http://127.0.0.1:7860/"
 MIN_VRAM_MB = 8192
@@ -101,41 +102,49 @@ class WanApp:
             return
 
         gpu = self.gpu_info()
-        if gpu is not None and gpu[1] < MIN_VRAM_MB:
+        if gpu is None:
             self.window.load_html(
                 message_page(
-                    "This GPU does not have enough memory",
-                    "{} has {} MiB of VRAM. Wan2.1 T2V-1.3B needs about "
-                    "8.19 GB of VRAM. Reducing output resolution does not "
-                    "reduce the model memory needed to start, so the local "
-                    "engine cannot connect on this PC.".format(*gpu),
-                    "Use a GPU with at least 8.19 GB VRAM or run the model "
-                    "on a hosted GPU.",
+                    "No NVIDIA GPU detected",
+                    "This app's local video models require an NVIDIA CUDA GPU.",
                 ))
             return
 
-        missing = [
-            path for path in (PYTHON, APP, CHECKPOINT)
-            if not os.path.exists(path)
-        ]
+        lightweight = gpu[1] < MIN_VRAM_MB
+        backend = LIGHTWEIGHT_APP if lightweight else APP
+        missing = [path for path in (PYTHON, backend) if not os.path.exists(path)]
+        if not lightweight and not os.path.exists(CHECKPOINT):
+            missing.append(CHECKPOINT)
         if missing:
             self.window.load_html(
                 message_page(
                     "Setup files are missing",
-                    "The app needs its Python environment and model files "
-                    "next to Wan2.1-T2V.exe.",
+                    "The app needs its Python environment, backend, and model "
+                    "files next to Wan2.1-T2V.exe.",
                     "\n".join(missing),
                 ))
             return
 
+        if lightweight:
+            self.window.load_html(
+                START_PAGE.replace(
+                    "Starting the local video engine…",
+                    "Starting the low-memory video engine…").replace(
+                        "First startup can take several minutes while the "
+                        "model loads.",
+                        "Enter a prompt to download the compact model and "
+                        "generate a short clip.",
+                    ))
+
         command = [
             PYTHON,
-            APP,
-            "--ckpt_dir",
-            CHECKPOINT,
-            "--prompt_extend_method",
-            "none",
+            backend,
         ]
+        if not lightweight:
+            command.extend([
+                "--ckpt_dir", CHECKPOINT,
+                "--prompt_extend_method", "none",
+            ])
         try:
             self.process = subprocess.Popen(
                 command,
