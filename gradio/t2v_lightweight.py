@@ -10,6 +10,12 @@ from huggingface_hub import hf_hub_download
 from PIL import Image
 from safetensors.torch import load_file
 
+from app_updates import (
+    UPDATE_RELEASES_URL,
+    check_for_updates,
+    install_latest_update,
+)
+
 
 BASE_MODEL = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 MOTION_MODEL = "ByteDance/AnimateDiff-Lightning"
@@ -17,13 +23,46 @@ MOTION_WEIGHTS = "animatediff_lightning_4step_diffusers.safetensors"
 QUALITY_PRESETS = {
     "128x128 (Smoke Test - GTX 980M)": (128, 128),
     "256x256 (Fast Preview)": (256, 256),
-    "320x320": (320, 320),
     "384x256 (Tiny Widescreen)": (384, 256),
-    "384x384": (384, 384),
+    "512x288 (Low Widescreen)": (512, 288),
+    "512x512 (Square)": (512, 512),
+    "640x360 (360p)": (640, 360),
+    "768x432 (432p)": (768, 432),
+    "832x480 (480p - Wan2.1 Default)": (832, 480),
+    "854x480 (480p Standard)": (854, 480),
+    "960x540 (540p qHD)": (960, 540),
+    "1024x576 (576p)": (1024, 576),
+    "1280x704 (704p - LTX Default)": (1280, 704),
+    "1280x720 (720p HD)": (1280, 720),
+    "1600x900 (900p HD+)": (1600, 900),
+    "1920x1080 (1080p Full HD)": (1920, 1080),
 }
 pipeline = None
 pipeline_lock = threading.Lock()
 MIN_FREE_VRAM = 2300 * 1024 * 1024
+
+
+def resolution_warning(resolution):
+    width, height = QUALITY_PRESETS[resolution]
+    if width * height >= 1280 * 720:
+        return (
+            f"**Extreme load ({width}x{height}):** 720p and larger are "
+            "unlikely to run on a 4 GB GTX 980M and may exhaust system memory."
+        )
+    if width * height >= 512 * 288:
+        return (
+            f"**High load ({width}x{height}):** this may be very slow or run "
+            "out of GPU memory on a 4 GB GTX 980M. Start with 256x256."
+        )
+    return (
+        f"{width}x{height} is a lower-memory choice, but actual performance "
+        "depends on free GPU memory and other running applications."
+    )
+
+
+def refresh_update_status():
+    status, update_available = check_for_updates()
+    return status, gr.update(visible=update_available)
 
 
 def load_pipeline(progress):
@@ -84,6 +123,8 @@ def generate_video(
         raise gr.Error("Enter a prompt describing the video.")
 
     width, height = QUALITY_PRESETS[resolution]
+    generation_width = (width + 7) // 8 * 8
+    generation_height = (height + 7) // 8 * 8
     try:
         pipe = load_pipeline(progress)
         if vae_mode == "Tiling (lower VRAM)":
@@ -96,8 +137,8 @@ def generate_video(
         generator = torch.Generator(device="cpu").manual_seed(int(seed))
         result = pipe(
             prompt=prompt.strip(),
-            width=width,
-            height=height,
+            width=generation_width,
+            height=generation_height,
             num_frames=int(frames),
             num_inference_steps=4,
             guidance_scale=1.0,
@@ -111,6 +152,10 @@ def generate_video(
             "try 256x256 with 8 frames.") from error
 
     frames_out = result.frames[0]
+    if (generation_width, generation_height) != (width, height):
+        frames_out = [
+            frame.crop((0, 0, width, height)) for frame in frames_out
+        ]
     if spatial_upscale == "Lanczos 2x":
         frames_out = [
             frame.resize(
@@ -160,6 +205,13 @@ def build_interface():
                     value=8,
                     label="Frames",
                 )
+            resolution_info = gr.Markdown(
+                resolution_warning("256x256 (Fast Preview)"))
+            resolution.change(
+                fn=resolution_warning,
+                inputs=resolution,
+                outputs=resolution_info,
+            )
             with gr.Row():
                 vae_mode = gr.Radio(
                     ["Slicing (default)", "Tiling (lower VRAM)"],
@@ -172,6 +224,36 @@ def build_interface():
                     label="Spatial Upsampling",
                 )
             seed = gr.Number(value=42, precision=0, label="Seed")
+        with gr.Accordion("App Updates and Official Links", open=False):
+            gr.Markdown(
+                "[Official Wan website](https://wanxai.com) · "
+                "[Official Wan2.1 repository]"
+                "(https://github.com/Wan-Video/Wan2.1) · "
+                f"[App updates]({UPDATE_RELEASES_URL})"
+            )
+            update_status = gr.Textbox(
+                label="Update status",
+                interactive=False,
+                lines=2,
+                value="Checking for app updates…",
+            )
+            with gr.Row():
+                check_updates = gr.Button("Search for Updates")
+                install_update = gr.Button(
+                    "Download and Install Update",
+                    visible=False,
+                    variant="primary",
+                )
+            check_updates.click(
+                fn=refresh_update_status,
+                outputs=[update_status, install_update],
+                queue=False,
+            )
+            install_update.click(
+                fn=install_latest_update,
+                outputs=update_status,
+                queue=False,
+            )
         generate = gr.Button("Generate short video", variant="primary")
         video = gr.Video(label="Generated clip")
         generate.click(
@@ -180,6 +262,11 @@ def build_interface():
                 prompt, resolution, frames, vae_mode, spatial_upscale, seed
             ],
             outputs=video,
+        )
+        demo.load(
+            fn=refresh_update_status,
+            outputs=[update_status, install_update],
+            queue=False,
         )
     return demo
 

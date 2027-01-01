@@ -1,5 +1,5 @@
 #define MyAppName "Wan2.1 Text-to-Video"
-#define MyAppVersion "2.1.0"
+#define MyAppVersion "2.2.0"
 
 [Setup]
 AppId={{C3F9017A-8D74-4D77-9AC6-0EA1A5D7B142}
@@ -12,6 +12,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
+CloseApplications=yes
 OutputDir=dist
 OutputBaseFilename=Wan2.1-T2V-Setup
 Compression=lzma2
@@ -23,6 +24,7 @@ UninstallDisplayIcon={app}\Wan2.1-T2V.exe
 Source: "dist\Wan2.1-T2V.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "gradio\t2v_lightweight.py"; DestDir: "{app}\gradio"; Flags: ignoreversion uninsneveruninstall
 Source: "gradio\t2v_1.3B_singleGPU.py"; DestDir: "{app}\gradio"; Flags: ignoreversion uninsneveruninstall
+Source: "gradio\app_updates.py"; DestDir: "{app}\gradio"; Flags: ignoreversion uninsneveruninstall
 Source: "wan\*.py"; DestDir: "{app}\wan"; Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
 
 [Tasks]

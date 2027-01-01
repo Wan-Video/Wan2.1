@@ -7,6 +7,12 @@ import warnings
 
 import gradio as gr
 
+from app_updates import (
+    UPDATE_RELEASES_URL,
+    check_for_updates,
+    install_latest_update,
+)
+
 warnings.filterwarnings('ignore')
 
 # Model
@@ -32,6 +38,11 @@ def prompt_enc(prompt, tar_lang):
         return prompt
     else:
         return prompt_output.prompt
+
+
+def refresh_update_status():
+    status, update_available = check_for_updates()
+    return status, gr.update(visible=update_available)
 
 
 def t2v_generation(txt2vid_prompt, resolution, sd_steps, guide_scale,
@@ -74,6 +85,37 @@ def gradio_interface():
                         Wan: Open and Advanced Large-Scale Video Generative Models.
                     </div>
                     """)
+
+        with gr.Accordion("App Updates and Official Links", open=False):
+            gr.Markdown(
+                "[Official Wan website](https://wanxai.com) · "
+                "[Official Wan2.1 repository]"
+                "(https://github.com/Wan-Video/Wan2.1) · "
+                f"[App updates]({UPDATE_RELEASES_URL})"
+            )
+            update_status = gr.Textbox(
+                label="Update status",
+                interactive=False,
+                lines=2,
+                value="Checking for app updates…",
+            )
+            with gr.Row():
+                check_updates = gr.Button("Search for Updates")
+                install_update = gr.Button(
+                    "Download and Install Update",
+                    visible=False,
+                    variant="primary",
+                )
+            check_updates.click(
+                fn=refresh_update_status,
+                outputs=[update_status, install_update],
+                queue=False,
+            )
+            install_update.click(
+                fn=install_latest_update,
+                outputs=update_status,
+                queue=False,
+            )
 
         with gr.Row():
             with gr.Column():
@@ -150,6 +192,11 @@ def gradio_interface():
                 seed, n_prompt
             ],
             outputs=[result_gallery],
+        )
+        demo.load(
+            fn=refresh_update_status,
+            outputs=[update_status, install_update],
+            queue=False,
         )
 
     return demo
