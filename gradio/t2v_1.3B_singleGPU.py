@@ -25,6 +25,8 @@ wan_t2v = None
 # Button Func
 def prompt_enc(prompt, tar_lang):
     global prompt_expander
+    if prompt_expander is None:
+        return prompt
     prompt_output = prompt_expander(prompt, tar_lang=tar_lang.lower())
     if prompt_output.status == False:
         return prompt
@@ -42,6 +44,7 @@ def t2v_generation(txt2vid_prompt, resolution, sd_steps, guide_scale,
     video = wan_t2v.generate(
         txt2vid_prompt,
         size=(W, H),
+        frame_num=13,
         shift=shift_scale,
         sampling_steps=sd_steps,
         guide_scale=guide_scale,
@@ -88,20 +91,22 @@ def gradio_interface():
                     resolution = gr.Dropdown(
                         label='Resolution(Width*Height)',
                         choices=[
+                            '384*672',
+                            '672*384',
                             '480*832',
                             '832*480',
                             '624*624',
                             '704*544',
                             '544*704',
                         ],
-                        value='480*832')
+                        value='384*672')
 
                     with gr.Row():
                         sd_steps = gr.Slider(
                             label="Diffusion steps",
                             minimum=1,
                             maximum=1000,
-                            value=50,
+                            value=12,
                             step=1)
                         guide_scale = gr.Slider(
                             label="Guide scale",
@@ -162,8 +167,8 @@ def _parse_args():
     parser.add_argument(
         "--prompt_extend_method",
         type=str,
-        default="local_qwen",
-        choices=["dashscope", "local_qwen"],
+        default="none",
+        choices=["none", "dashscope", "local_qwen"],
         help="The prompt extend method to use.")
     parser.add_argument(
         "--prompt_extend_model",
@@ -180,7 +185,9 @@ if __name__ == '__main__':
     args = _parse_args()
 
     print("Step1: Init prompt_expander...", end='', flush=True)
-    if args.prompt_extend_method == "dashscope":
+    if args.prompt_extend_method == "none":
+        prompt_expander = None
+    elif args.prompt_extend_method == "dashscope":
         prompt_expander = DashScopePromptExpander(
             model_name=args.prompt_extend_model, is_vl=False)
     elif args.prompt_extend_method == "local_qwen":
@@ -201,6 +208,7 @@ if __name__ == '__main__':
         t5_fsdp=False,
         dit_fsdp=False,
         use_usp=False,
+        t5_cpu=True,
     )
     print("done", flush=True)
 

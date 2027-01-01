@@ -40,6 +40,10 @@ dev = [
     "mypy",
     "huggingface-hub[cli]"
 ]
+windows-app = [
+    "pywebview>=5.0",
+    "pyinstaller>=6.0"
+]
 
 [project.urls]
 homepage = "https://wanxai.com"

@@ -38,6 +38,7 @@ class WanT2V:
         dit_fsdp=False,
         use_usp=False,
         t5_cpu=False,
+        device=None,
     ):
         r"""
         Initializes the Wan text-to-video generation model components.
@@ -60,7 +61,9 @@ class WanT2V:
             t5_cpu (`bool`, *optional*, defaults to False):
                 Whether to place T5 model on CPU. Only works without t5_fsdp.
         """
-        self.device = torch.device(f"cuda:{device_id}")
+        self.device = (torch.device(device) if device is not None else
+                       torch.device(f"cuda:{device_id}"
+                                    if torch.cuda.is_available() else "cpu"))
         self.config = config
         self.rank = rank
         self.t5_cpu = t5_cpu

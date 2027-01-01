@@ -179,6 +179,18 @@ python generate.py  --task t2v-1.3B --size 832*480 --ckpt_dir ./Wan2.1-T2V-1.3B 
 
 > 💡Note: If you are using the `T2V-1.3B` model, we recommend setting the parameter `--sample_guide_scale 6`. The `--sample_shift parameter` can be adjusted within the range of 8 to 12 based on the performance.
 
+##### Windows desktop launcher (T2V-1.3B)
+
+The optional Windows launcher opens the Gradio interface in a native desktop window. It still requires the T2V-1.3B checkpoint and a configured Python environment alongside `Wan2.1-T2V.exe`; the executable does not bundle the model or Python dependencies.
+
+Build the launcher from the repository root after installing the Windows app dependencies:
+
+```powershell
+pip install -e ".[windows-app]"
+pyinstaller --onefile --windowed --name Wan2.1-T2V --collect-all webview --collect-all pythonnet --collect-all clr_loader --hidden-import clr launch_t2v.pyw
+```
+
+Place `dist\Wan2.1-T2V.exe` in the repository root, next to `.venv` and `Wan2.1-T2V-1.3B`, then run it. The launcher checks for at least 8 GiB of GPU memory before starting; the T2V-1.3B model requires about 8.19 GB of VRAM.
 
 - Multi-GPU inference using FSDP + xDiT USP
 
