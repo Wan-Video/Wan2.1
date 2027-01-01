@@ -1,5 +1,5 @@
 #define MyAppName "Wan2.1 Text-to-Video"
-#define MyAppVersion "2.2.1"
+#define MyAppVersion "2.2.2"
 
 [Setup]
 AppId={{C3F9017A-8D74-4D77-9AC6-0EA1A5D7B142}

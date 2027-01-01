@@ -20,6 +20,21 @@ from app_updates import (
 BASE_MODEL = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 MOTION_MODEL = "ByteDance/AnimateDiff-Lightning"
 MOTION_WEIGHTS = "animatediff_lightning_4step_diffusers.safetensors"
+DEFAULT_PROMPT = (
+    "Photorealistic cinematic 3D depiction of Odin, the Norse Allfather. "
+    "Authentic Viking clothing with textured leather, weathered fur, woven "
+    "linen, and intricate metal details. Powerful, anatomically accurate "
+    "hands, realistic fingers, weathered skin, expressive facial features, "
+    "natural eyes, and a detailed flowing beard. Physically realistic lighting, "
+    "shadows, skin pores, fabric movement, and natural body motion. Stable "
+    "cinematic camera, smooth movement, lifelike proportions, ultra-detailed "
+    "realistic rendering."
+)
+DEFAULT_NEGATIVE_PROMPT = (
+    "VR, cartoon, stylized graphics, plastic skin, distorted faces, extra "
+    "fingers, deformed hands, jittery motion, camera shake, flickering, blurry "
+    "textures, unnatural movement."
+)
 QUALITY_PRESETS = {
     "128x128 (Smoke Test - GTX 980M)": (128, 128),
     "256x256 (Fast Preview)": (256, 256),
@@ -116,6 +131,7 @@ def load_pipeline(progress):
 
 def generate_video(
     prompt,
+    negative_prompt,
     resolution,
     frames,
     vae_mode,
@@ -141,6 +157,7 @@ def generate_video(
         generator = torch.Generator(device="cpu").manual_seed(int(seed))
         result = pipe(
             prompt=prompt.strip(),
+            negative_prompt=negative_prompt.strip() or None,
             width=generation_width,
             height=generation_height,
             num_frames=int(frames),
@@ -199,14 +216,28 @@ def build_interface():
             "Server access is local-only."
         )
         prompt = gr.Textbox(
-            label="Prompt",
+            label="Positive Prompt",
+            value=DEFAULT_PROMPT,
             placeholder="Describe the video you want to generate",
+            lines=5,
+        )
+        gr.Markdown(
+            "Edit both prompts freely. Stable Diffusion 1.5 has a short text "
+            "encoder and may truncate long prompts."
+        )
+        negative_prompt = gr.Textbox(
+            label="Negative Prompt",
+            value=DEFAULT_NEGATIVE_PROMPT,
+            placeholder="Describe what should not appear",
             lines=3,
         )
         with gr.Accordion("Advanced Settings", open=False):
             gr.Markdown(
-                "Memory profile: LowRAM_LowVRAM. Precision, inference steps, "
-                "offload, and local-only access are fixed for this GPU."
+                "Memory profile: LowRAM_LowVRAM. Windows shared GPU memory "
+                "is system RAM, not extra CUDA VRAM; this app already uses "
+                "sequential CPU offload to use system RAM. It cannot prevent "
+                "Windows GPU timeouts at high native resolutions. Precision, "
+                "inference steps, offload, and local-only access are fixed."
             )
             with gr.Row():
                 resolution = gr.Dropdown(
@@ -278,7 +309,13 @@ def build_interface():
         generate.click(
             fn=generate_video,
             inputs=[
-                prompt, resolution, frames, vae_mode, spatial_upscale, seed
+                prompt,
+                negative_prompt,
+                resolution,
+                frames,
+                vae_mode,
+                spatial_upscale,
+                seed,
             ],
             outputs=video,
         )

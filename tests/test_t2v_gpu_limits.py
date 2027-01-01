@@ -25,9 +25,20 @@ class T2VGpuLimitTests(unittest.TestCase):
             item for item in components if item.get("label") == "Resolution"
         )
         frames = next(item for item in components if item.get("label") == "Frames")
+        prompt = next(
+            item for item in components if item.get("label") == "Positive Prompt"
+        )
+        negative_prompt = next(
+            item for item in components if item.get("label") == "Negative Prompt"
+        )
 
         self.assertEqual(resolution["value"], t2v_lightweight.SAFE_RESOLUTION)
         self.assertEqual(frames["value"], t2v_lightweight.SAFE_FRAME_COUNT)
+        self.assertEqual(prompt["value"], t2v_lightweight.DEFAULT_PROMPT)
+        self.assertEqual(
+            negative_prompt["value"],
+            t2v_lightweight.DEFAULT_NEGATIVE_PROMPT,
+        )
 
     def test_larger_resolution_warns_of_driver_timeout(self):
         warning = t2v_lightweight.resolution_warning(
@@ -59,6 +70,7 @@ class T2VGpuLimitTests(unittest.TestCase):
             with self.assertRaises(gr.Error) as raised:
                 t2v_lightweight.generate_video(
                     "smoke test",
+                    "",
                     t2v_lightweight.SAFE_RESOLUTION,
                     8,
                     "Slicing (default)",
@@ -69,6 +81,43 @@ class T2VGpuLimitTests(unittest.TestCase):
 
         self.assertIn("restart the app", str(raised.exception).lower())
         self.assertIn("128x128", str(raised.exception))
+
+    def test_negative_prompt_is_passed_to_pipeline(self):
+        class CapturingPipeline:
+            def __init__(self):
+                self.kwargs = None
+
+            def disable_vae_tiling(self):
+                pass
+
+            def enable_vae_slicing(self):
+                pass
+
+            def __call__(self, **kwargs):
+                self.kwargs = kwargs
+                raise RuntimeError("Stop after capturing pipeline inputs")
+
+        pipe = CapturingPipeline()
+        with patch.object(t2v_lightweight, "load_pipeline", return_value=pipe):
+            with self.assertRaisesRegex(
+                RuntimeError,
+                "Stop after capturing pipeline inputs",
+            ):
+                t2v_lightweight.generate_video(
+                    "Odin in detailed Viking clothing",
+                    " distorted faces, extra fingers ",
+                    t2v_lightweight.SAFE_RESOLUTION,
+                    8,
+                    "Slicing (default)",
+                    "None",
+                    42,
+                    progress=lambda *args, **kwargs: None,
+                )
+
+        self.assertEqual(
+            pipe.kwargs["negative_prompt"],
+            "distorted faces, extra fingers",
+        )
 
 
 if __name__ == "__main__":

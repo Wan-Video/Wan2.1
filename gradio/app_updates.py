@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 
 
-APP_VERSION = "2.2.1"
+APP_VERSION = "2.2.2"
 UPDATE_REPOSITORY = "thesilent9650/Wan2.1"
 UPDATE_API_URL = (
     f"https://api.github.com/repos/{UPDATE_REPOSITORY}/releases/latest"
