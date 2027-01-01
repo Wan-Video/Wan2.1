@@ -7,12 +7,20 @@ import torch
 from diffusers import AnimateDiffPipeline, EulerDiscreteScheduler, MotionAdapter
 from diffusers.utils import export_to_video
 from huggingface_hub import hf_hub_download
+from PIL import Image
 from safetensors.torch import load_file
 
 
 BASE_MODEL = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 MOTION_MODEL = "ByteDance/AnimateDiff-Lightning"
 MOTION_WEIGHTS = "animatediff_lightning_4step_diffusers.safetensors"
+QUALITY_PRESETS = {
+    "128x128 (Smoke Test - GTX 980M)": (128, 128),
+    "256x256 (Fast Preview)": (256, 256),
+    "320x320": (320, 320),
+    "384x256 (Tiny Widescreen)": (384, 256),
+    "384x384": (384, 384),
+}
 pipeline = None
 pipeline_lock = threading.Lock()
 MIN_FREE_VRAM = 2300 * 1024 * 1024
@@ -63,13 +71,27 @@ def load_pipeline(progress):
         return loaded_pipeline
 
 
-def generate_video(prompt, resolution, frames, seed, progress=gr.Progress()):
+def generate_video(
+    prompt,
+    resolution,
+    frames,
+    vae_mode,
+    spatial_upscale,
+    seed,
+    progress=gr.Progress(),
+):
     if not prompt or not prompt.strip():
         raise gr.Error("Enter a prompt describing the video.")
 
-    width, height = (int(value) for value in resolution.split("x"))
+    width, height = QUALITY_PRESETS[resolution]
     try:
         pipe = load_pipeline(progress)
+        if vae_mode == "Tiling (lower VRAM)":
+            pipe.disable_vae_slicing()
+            pipe.enable_vae_tiling()
+        else:
+            pipe.disable_vae_tiling()
+            pipe.enable_vae_slicing()
         progress(0.4, desc="Generating a short low-resolution clip")
         generator = torch.Generator(device="cpu").manual_seed(int(seed))
         result = pipe(
@@ -88,11 +110,20 @@ def generate_video(prompt, resolution, frames, seed, progress=gr.Progress()):
             "The GPU ran out of memory. Close GPU-heavy applications and "
             "try 256x256 with 8 frames.") from error
 
+    frames_out = result.frames[0]
+    if spatial_upscale == "Lanczos 2x":
+        frames_out = [
+            frame.resize(
+                (frame.width * 2, frame.height * 2),
+                resample=Image.Resampling.LANCZOS,
+            ) for frame in frames_out
+        ]
+
     output = tempfile.NamedTemporaryFile(
         prefix="animatediff_", suffix=".mp4", delete=False)
     output.close()
     try:
-        export_to_video(result.frames[0], output.name, fps=8)
+        export_to_video(frames_out, output.name, fps=8)
     except Exception:
         os.unlink(output.name)
         raise
@@ -104,32 +135,50 @@ def build_interface():
     with gr.Blocks(title="Lightweight Text-to-Video") as demo:
         gr.Markdown(
             "# Lightweight Text-to-Video\n"
-            "This PC uses AnimateDiff-Lightning with 4 sampling steps and "
-            "GPU memory offload. The first generation downloads the model "
-            "files. Clips are short and lower resolution to fit 4 GB VRAM."
+            "This PC uses AnimateDiff-Lightning with FP16, 4 sampling steps, "
+            "and sequential CPU offload. The first generation downloads the "
+            "model files. Server access is local-only."
         )
         prompt = gr.Textbox(
             label="Prompt",
             placeholder="Describe the video you want to generate",
             lines=3,
         )
-        with gr.Row():
-            resolution = gr.Dropdown(
-                ["256x256", "320x320", "384x384"],
-                value="256x256",
-                label="Resolution",
+        with gr.Accordion("Advanced Settings", open=False):
+            gr.Markdown(
+                "Memory profile: LowRAM_LowVRAM. Precision, inference steps, "
+                "offload, and local-only access are fixed for this GPU."
             )
-            frames = gr.Dropdown(
-                [8, 12, 16],
-                value=8,
-                label="Frames",
-            )
+            with gr.Row():
+                resolution = gr.Dropdown(
+                    choices=list(QUALITY_PRESETS),
+                    value="256x256 (Fast Preview)",
+                    label="Resolution",
+                )
+                frames = gr.Dropdown(
+                    [8, 12, 16],
+                    value=8,
+                    label="Frames",
+                )
+            with gr.Row():
+                vae_mode = gr.Radio(
+                    ["Slicing (default)", "Tiling (lower VRAM)"],
+                    value="Slicing (default)",
+                    label="VAE Decode Memory Mode",
+                )
+                spatial_upscale = gr.Radio(
+                    ["None", "Lanczos 2x"],
+                    value="None",
+                    label="Spatial Upsampling",
+                )
             seed = gr.Number(value=42, precision=0, label="Seed")
         generate = gr.Button("Generate short video", variant="primary")
         video = gr.Video(label="Generated clip")
         generate.click(
             fn=generate_video,
-            inputs=[prompt, resolution, frames, seed],
+            inputs=[
+                prompt, resolution, frames, vae_mode, spatial_upscale, seed
+            ],
             outputs=video,
         )
     return demo

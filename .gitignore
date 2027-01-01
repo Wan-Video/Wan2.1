@@ -38,3 +38,4 @@ poetry.lock
 build/
 dist/
 Wan2.1-T2V.exe
+Wan2.1-T2V.spec
